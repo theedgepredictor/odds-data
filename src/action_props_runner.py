@@ -130,6 +130,53 @@ BET_TYPE_MAP: Dict[str, str] = {
     "core_bet_type_6_team_score": "team_score",
 }
 
+# stored under their Action Network names
+EXTRA_BET_TYPES = [
+    "core_bet_type_531_1272_player_tackles_milestones_1_or_more",
+    "core_bet_type_531_1066_player_tackles_milestones_2_or_more",
+    "core_bet_type_531_1067_player_tackles_milestones_3_or_more",
+    "core_bet_type_531_1068_player_tackles_milestones_4_or_more",
+    "core_bet_type_531_1069_player_tackles_milestones_5_or_more",
+    "core_bet_type_531_1070_player_tackles_milestones_6_or_more",
+    "core_bet_type_531_1071_player_tackles_milestones_7_or_more",
+    "core_bet_type_531_1072_player_tackles_milestones_8_or_more",
+    "core_bet_type_531_1073_player_tackles_milestones_9_or_more",
+    "core_bet_type_531_1074_player_tackles_milestones_10_or_more",
+    "core_bet_type_528_1091_player_rushing_yards_milestones_10_or_more",
+    "core_bet_type_528_1096_player_rushing_yards_milestones_15_or_more",
+    "core_bet_type_528_1103_player_rushing_yards_milestones_20_or_more",
+    "core_bet_type_528_1105_player_rushing_yards_milestones_30_or_more",
+    "core_bet_type_528_1076_player_rushing_yards_milestones_75_or_more",
+    "core_bet_type_530_1090_player_receiving_yards_milestones_10_or_more",
+    "core_bet_type_530_1101_player_receiving_yards_milestones_15_or_more",
+    "core_bet_type_530_1104_player_receiving_yards_milestones_20_or_more",
+    "core_bet_type_530_1106_player_receiving_yards_milestones_30_or_more",
+    "core_bet_type_530_1075_player_receiving_yards_milestones_75_or_more",
+    "core_bet_type_533_1081_player_rushing_attempts_milestones_8_or_more",
+    "core_bet_type_533_1092_player_rushing_attempts_milestones_12_or_more",
+    "core_bet_type_533_1116_player_rushing_attempts_milestones_16_or_more",
+    "core_bet_type_533_1086_player_rushing_attempts_milestones_20_or_more",
+    "core_bet_type_533_1151_player_rushing_attempts_milestones_24_or_more",
+    "core_bet_type_533_1152_player_rushing_attempts_milestones_28_or_more",
+    "core_bet_type_533_1108_player_rushing_attempts_milestones_30_or_more",
+    "core_bet_type_534_1061_player_passing_attempts_milestones_30_or_more",
+    "core_bet_type_534_1119_player_passing_attempts_milestones_34_or_more",
+    "core_bet_type_534_1120_player_passing_attempts_milestones_38_or_more",
+    "core_bet_type_534_1141_player_passing_attempts_milestones_42_or_more",
+    "core_bet_type_534_1142_player_passing_attempts_milestones_46_or_more",
+    "core_bet_type_534_1065_player_passing_attempts_milestones_50_or_more",
+    "core_bet_type_525_3568_player_passing_yards_milestones_220_or_more",
+    "core_bet_type_1226_5872_player_sacks_milestones_1_or_more",
+    "core_bet_type_1226_5873_player_sacks_milestones_2_or_more",
+    "core_bet_type_1226_5874_player_sacks_milestones_3_or_more",
+    "core_bet_type_13_rushing_tds",
+    "core_bet_type_965_player_to_have_most_passing_yards",
+    "core_bet_type_966_player_to_have_most_receiving_yards",
+    "core_bet_type_967_player_to_have_most_rushing_yards",
+]
+BET_TYPE_MAP.update({t: t for t in EXTRA_BET_TYPES})
+
+
 # ============================== #
 # 1) GAMES ONLY
 # ============================== #
@@ -349,6 +396,7 @@ class GamePropsClient:
         players_by_id: Dict[Any, Any] = {}
         # Action Network only returns the one prop type named in customPickType
         for pick_type in self.bet_type_map:
+            time.sleep(random.uniform(0.05, 0.15))  # one request at a time, spaced out
             resp = self._get_with_retry(url, params={**params, "customPickType": pick_type}, headers=headers, timeout=timeout)
             page = resp.json() or {}
             blob["player_props"].update(page.get("player_props") or {})
@@ -582,8 +630,9 @@ def get_player_props(season, week, season_type, access_token=None):
     id_to_team = team_id_df[['team_abbr', 'team_id']].rename(columns={'team_abbr': 'team'})
     id_to_team = pd.concat([id_to_team, pd.DataFrame([{'team': 'FA', 'team_id': 0}])], ignore_index=True)
 
-    game_props_df = pd.merge(game_props_df, id_to_team, on=['team_id'], how='left' )
-    game_props_df = game_props_df[PROP_COLS+['team']]
+    if not game_props_df.empty:  # a week can have player lines and no team lines
+        game_props_df = pd.merge(game_props_df, id_to_team, on=['team_id'], how='left' )
+        game_props_df = game_props_df[PROP_COLS+['team']]
 
     players_df.team_id = players_df.team_id.fillna(0).astype(int)
     players_df = pd.merge(players_df, id_to_team, how='left', on='team_id')
