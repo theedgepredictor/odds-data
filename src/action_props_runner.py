@@ -630,8 +630,9 @@ def get_player_props(season, week, season_type, access_token=None):
     id_to_team = team_id_df[['team_abbr', 'team_id']].rename(columns={'team_abbr': 'team'})
     id_to_team = pd.concat([id_to_team, pd.DataFrame([{'team': 'FA', 'team_id': 0}])], ignore_index=True)
 
-    game_props_df = pd.merge(game_props_df, id_to_team, on=['team_id'], how='left' )
-    game_props_df = game_props_df[PROP_COLS+['team']]
+    if not game_props_df.empty:  # a week can have player lines and no team lines
+        game_props_df = pd.merge(game_props_df, id_to_team, on=['team_id'], how='left' )
+        game_props_df = game_props_df[PROP_COLS+['team']]
 
     players_df.team_id = players_df.team_id.fillna(0).astype(int)
     players_df = pd.merge(players_df, id_to_team, how='left', on='team_id')
