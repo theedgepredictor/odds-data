@@ -191,6 +191,8 @@ class SimpleGamesClient:
 
         data = resp.json()
         games = data.get("games", []) or []
+        # a pull during a game would replace its pre-game lines with live ones
+        games = [g for g in games if g.get("status") in ("scheduled", "complete")]
         rows = []
         for g in games:
             home = g.get("home_team") or {}
