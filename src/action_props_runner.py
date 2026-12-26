@@ -244,8 +244,8 @@ class GamePropsClient:
 
         self.bet_type_map = bet_type_map or BET_TYPE_MAP
 
-    def _get_with_retry(self, url, *, params=None, headers=None, timeout=20, max_retries=5,
-                        base_sleep=0.5, max_sleep=8.0):
+    def _get_with_retry(self, url, *, params=None, headers=None, timeout=20, max_retries=8,
+                        base_sleep=2.0, max_sleep=60.0):
         """GET with exponential backoff + full jitter; honors Retry-After when present."""
         for attempt in range(max_retries):
             resp = self.session.get(url, params=params, headers=headers, timeout=timeout)
