@@ -191,6 +191,8 @@ class SimpleGamesClient:
 
         data = resp.json()
         games = data.get("games", []) or []
+        # a pull during a game would replace its pre-game lines with live ones
+        games = [g for g in games if g.get("status") in ("scheduled", "complete")]
         rows = []
         for g in games:
             home = g.get("home_team") or {}
@@ -242,8 +244,8 @@ class GamePropsClient:
 
         self.bet_type_map = bet_type_map or BET_TYPE_MAP
 
-    def _get_with_retry(self, url, *, params=None, headers=None, timeout=20, max_retries=5,
-                        base_sleep=0.5, max_sleep=8.0):
+    def _get_with_retry(self, url, *, params=None, headers=None, timeout=20, max_retries=8,
+                        base_sleep=2.0, max_sleep=60.0):
         """GET with exponential backoff + full jitter; honors Retry-After when present."""
         for attempt in range(max_retries):
             resp = self.session.get(url, params=params, headers=headers, timeout=timeout)
@@ -343,19 +345,19 @@ class GamePropsClient:
             headers.update(extra_headers)
 
         url = self.BASE_URL_TMPL.format(game_id=game_id)
-        resp = self._get_with_retry(url, params=params, headers=headers, timeout=timeout)
-        if resp.status_code != 200:
-            raise requests.HTTPError(f"{resp.status_code} for {resp.url}\n{resp.text[:800]}")
-        blob = resp.json() or {}
-
-        # players can be a dict keyed by player_id
-        players_blob = blob.get("players") or {}
-        if isinstance(players_blob, dict):
-            players = list(players_blob.values())
-        elif isinstance(players_blob, list):
-            players = players_blob
-        else:
-            players = []
+        blob: Dict[str, Any] = {"player_props": {}, "game_props": {}}
+        players_by_id: Dict[Any, Any] = {}
+        # Action Network only returns the one prop type named in customPickType
+        for pick_type in self.bet_type_map:
+            resp = self._get_with_retry(url, params={**params, "customPickType": pick_type}, headers=headers, timeout=timeout)
+            page = resp.json() or {}
+            blob["player_props"].update(page.get("player_props") or {})
+            blob["game_props"].update(page.get("game_props") or {})
+            # players can be a dict keyed by player_id
+            found = page.get("players") or {}
+            found = found.values() if isinstance(found, dict) else found
+            players_by_id.update({p.get("id"): p for p in found if isinstance(p, dict)})
+        players = list(players_by_id.values())
 
         player_props_df = self._props_blob_to_df(blob.get("player_props") or {}, scope="player")
         game_props_df   = self._props_blob_to_df(blob.get("game_props")   or {}, scope="game")
