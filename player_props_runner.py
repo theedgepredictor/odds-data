@@ -12,6 +12,7 @@ from nfl_data_loader.utils.utils import get_seasons_to_update, get_dataframe, fi
 
 from consts import ACTION_NETWORK_ID_MAPPER
 from src.action_props_runner import get_player_props
+from src.vintage import CAPTURE_COLUMNS, write_capture
 from src.utils import (
     polite_sleep_block,
     ensure_open_lines,              # (optional if you only call via merge)
@@ -124,6 +125,8 @@ if __name__ == '__main__':
                 week_dir = f"{season_raw_proj_path}{canonical_week}/"
                 ensure_dir(week_dir)
                 weekly_path = f"{week_dir}player_props.parquet"
+                write_capture(df, weekly_path)
+                df = df.drop(columns=CAPTURE_COLUMNS, errors="ignore")
                 current_df = get_dataframe(weekly_path)  # empty df if not found
 
                 # Merge + fill OPEN + keep latest per (… + book_id)

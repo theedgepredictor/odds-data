@@ -15,6 +15,7 @@ from nfl_data_loader.utils.formatters.reformat_team_name import team_id_repl
 from nfl_data_loader.utils.utils import clean_player_names
 
 from consts import ACTION_NETWORK_ID_MAPPER
+from src.vintage import attach_capture
 
 MY_LINES = {
     15: "CONSENSUS",
@@ -47,7 +48,8 @@ PROP_COLS = [
     #'tickets_percent',
     #'money_value',
     #'money_percent',
-    #'is_live',
+    'is_live',
+    'observed_at',
     #'line_status',
     #'deeplink_id',
     #'prop_type_id',
@@ -251,6 +253,8 @@ class SimpleGamesClient:
                 "season": g.get("season"),
                 "week": g.get("week"),
                 "num_bets": g.get("num_bets"),
+                "start_time": g.get("start_time"),
+                "status": g.get("status"),
                 "home_team_id": home.get("id"),
                 "away_team_id": away.get("id"),
             })
@@ -344,10 +348,11 @@ class GamePropsClient:
                 extra_headers=extra_headers,
                 timeout=timeout,
             )
+            observed_at = pd.Timestamp.now(tz="UTC")
             if not p_df.empty:
-                all_player_rows.extend(p_df.to_dict("records"))
+                all_player_rows.extend(p_df.assign(observed_at=observed_at).to_dict("records"))
             if not g_df.empty:
-                all_game_rows.extend(g_df.to_dict("records"))
+                all_game_rows.extend(g_df.assign(observed_at=observed_at).to_dict("records"))
             if players:
                 all_players.extend(players)
 
@@ -651,7 +656,7 @@ def get_player_props(season, week, season_type, access_token=None):
     player_props_df = pd.merge(player_props_df, games_df[['id','num_bets']].rename(columns={'id':'event_id','num_bets':'total_bets_on_event'}), on=['event_id'], how='left')
     player_props_df['season'] = season
     player_props_df['week'] = week
-    player_props_df = player_props_df.drop(columns=['market_id','outcome_id','option_type_id'])
+    player_props_df = attach_capture(player_props_df, games_df, player_props_df['observed_at'])
     player_props_df['last_updated'] = datetime.datetime.now()
     return player_props_df
 

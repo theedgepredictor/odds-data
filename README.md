@@ -45,6 +45,32 @@ When adding new raw data, follow the same directory structure and re-run the app
 
 Run the runners from the repository root. 
 
+## Odds capture time
+
+Each pull saves its observed game lines or props to a separate Parquet file in
+`data/raw/football/nfl/<kind>/<season>/<week>/observations/` before the runners
+build their usual latest-line files. Captures keep the provider, event and book
+IDs, market, line and price, the UTC fetch time (`observed_at`), and the provider's
+scheduled start as seen in that pull (`kickoff`). An odds capture records what was
+observable to this collector. The provider's schedule can differ from actual
+kickoff, and archived quotes alone cannot establish independent forecast publication.
+
+Use these commands from the repo root to report coverage and replay a cutoff offline.
+
+```sh
+python -m src.vintage --season 2026
+python -m src.vintage --season 2026 --cutoff 2026-12-27T17:00:00Z --output replay.parquet
+```
+
+Coverage counts capture rows and distinct events by season, market kind and
+vintage. Legacy processed files appear separately with unknown vintage because
+their `last_updated` field does not carry trustworthy timezone and kickoff
+evidence. A replay takes the latest capture per provider, event and book at or
+before the cutoff, strictly before the captured schedule's kickoff. Rows with
+unknown timing, in-play quotes and inferred opening lines stay out of replay.
+After a reschedule, earlier observations retain the start time recorded on that
+pull.
+
 ## Contributing
 
 Open a PR with a clear description of changes. If adding data formats, include one small sample raw file and an automated test that the loader can parse it.

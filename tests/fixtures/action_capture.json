@@ -1,0 +1,38 @@
+{
+  "games": [
+    {
+      "id": 42,
+      "season": 2026,
+      "week": 16,
+      "start_time": "2040-12-27T18:00:00Z",
+      "status": "scheduled",
+      "home_team": {"id": 101, "abbr": "BAL"},
+      "away_team": {"id": 102, "abbr": "CIN"},
+      "home_team_id": 101,
+      "away_team_id": 102,
+      "num_bets": 12,
+      "teams": [
+        {"id": 101, "abbr": "BAL"},
+        {"id": 102, "abbr": "CIN"}
+      ],
+      "markets": {
+        "68": {"event": {"spread": [
+          {"market_id": 13, "outcome_id": 44, "side": "home", "team_id": 101, "value": -3.5, "odds": -110}
+        ]}}
+      }
+    }
+  ],
+  "player_props": {
+    "core_bet_type_9_passing_yards": [
+      {
+        "id": 9,
+        "line_type": "passing_yards",
+        "lines": {
+          "68": [
+            {"event_id": 42, "outcome_id": 45, "player_id": 77, "side": "over", "period": "event", "value": 210.5, "odds": -120}
+          ]
+        }
+      }
+    ]
+  }
+}
