@@ -17,7 +17,8 @@ from src.utils import (
     keep_only_latest_per_book,
     merge_with_existing_and_dedupe,
 )
-from src.action_games_runner import GameLinesClient  # <-- your class from prior message
+from src.action_games_runner import GameLinesClient
+from src.vintage import CAPTURE_COLUMNS, attach_capture, write_capture
 
 load_dotenv()
 
@@ -76,7 +77,8 @@ def get_game_lines(
         return game_lines_df
 
     # Stamp update time now for dedupe ordering
-    game_lines_df = game_lines_df.copy()
+    observed_at = pd.Timestamp.now(tz="UTC")
+    game_lines_df = attach_capture(game_lines_df, games_df, observed_at)
     game_lines_df["last_updated"] = dt.datetime.now()
 
     # Make sure columns you rely on exist
@@ -97,6 +99,7 @@ def get_game_lines(
         "total_bets_on_event","tickets_percent","money_percent",
         "last_updated","open_inferred","open_source_book_id"  # helpful if filled later
     ]
+    keep_cols.extend(CAPTURE_COLUMNS)
     # keep any that exist from keep_cols
     keep_cols = [c for c in keep_cols if c in game_lines_df.columns]
     game_lines_df = game_lines_df[keep_cols]
@@ -194,6 +197,8 @@ if __name__ == "__main__":
                 week_dir = os.path.join(season_raw_path, str(canonical_week))
                 os.makedirs(week_dir, exist_ok=True)
                 weekly_path = os.path.join(week_dir, "game_lines.parquet")
+                write_capture(df, weekly_path)
+                df = df.drop(columns=CAPTURE_COLUMNS, errors="ignore")
                 current_df = get_dataframe(weekly_path)
 
                 # Fill OPEN (30) + dedupe latest per book
